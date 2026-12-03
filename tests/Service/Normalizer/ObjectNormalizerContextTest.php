@@ -18,146 +18,84 @@ class ObjectNormalizerContextTest extends TestCase
 {
     use DescriberTestTrait;
 
+    /** @var array{includeId: bool, includeProperties: bool, excludedFields: string[], excludedFieldTypes: string[]} */
+    private array $requestedFields;
+
+    /** The context handed to the normalizer of nested values */
+    private array $passedDown;
+
     protected function setUp(): void
     {
         $this->createDescriber();
     }
 
-    public function testDefaultsApplyWhenNothingIsPassed()
+    public function testFieldsUseFallbacksWhenNothingIsPassed()
     {
-        $context = $this->createNormalizer()->getDefaultContext([]);
+        $this->createNormalizer()->normalize($this->createStub(Concrete::class), 'json');
 
-        $this->assertTrue($context[HelperContextBuilder::INCLUDE_ID]);
-        $this->assertFalse($context[HelperContextBuilder::INCLUDE_PROPERTIES]);
-        $this->assertFalse($context[HelperContextBuilder::INCLUDE_CHILDREN]);
-        $this->assertTrue($context[HelperContextBuilder::INHERIT_VALUES]);
+        $this->assertTrue($this->requestedFields['includeId']);
+        $this->assertFalse($this->requestedFields['includeProperties']);
+        $this->assertSame([], $this->requestedFields['excludedFields']);
     }
 
-    public function testPassedContextWinsOverDefaults()
+    public function testPassedContextWinsOverFallbacks()
     {
         $passed = HelperContextBuilder::create()->includeId(false)->includeProperties()->toArray();
 
-        $context = $this->createNormalizer()->getDefaultContext($passed);
+        $this->createNormalizer()->normalize($this->createStub(Concrete::class), 'json', $passed);
 
-        $this->assertFalse($context[HelperContextBuilder::INCLUDE_ID]);
-        $this->assertTrue($context[HelperContextBuilder::INCLUDE_PROPERTIES]);
+        $this->assertFalse($this->requestedFields['includeId']);
+        $this->assertTrue($this->requestedFields['includeProperties']);
     }
 
-    public function testRequiredContextOfTheNormalizerWinsOverPassedContext()
+    public function testRequiredContextWinsOverPassedContext()
     {
-        $normalizer = new class (
-            $this->createStub(NormalizerInterface::class),
-            new ArrayUtils(),
-            $this->createStub(FieldFetcher::class),
-            $this->describer,
-        ) extends DataObjectNormalizer {
-            protected function addRequiredContext(array $context): array
-            {
-                return HelperContextBuilder::create()->withContext($context)->includeId(false)->toArray();
-            }
-        };
-        $passed = HelperContextBuilder::create()->includeId()->includeProperties()->toArray();
+        $passed = HelperContextBuilder::create()->includeId()->excludeFields(['name'])->toArray();
 
-        $context = $normalizer->getDefaultContext($passed);
+        $this->createNormalizerWhichRequiresNoId()->normalize($this->createStub(Concrete::class), 'json', $passed);
 
-        $this->assertFalse($context[HelperContextBuilder::INCLUDE_ID]);
-        $this->assertTrue($context[HelperContextBuilder::INCLUDE_PROPERTIES]);
+        $this->assertFalse($this->requestedFields['includeId']);
+        $this->assertSame(['name'], $this->requestedFields['excludedFields']);
     }
 
     public function testReverseRelationsAreExcludedUnlessRelationsAreIds()
     {
-        $normalizer = $this->createNormalizer();
         $asIds = HelperContextBuilder::create()->relationsAsIds()->toArray();
-
-        $this->assertSame(
-            ['reverseObjectRelation'],
-            $normalizer->getDefaultContext([])[HelperContextBuilder::EXCLUDED_FIELD_TYPES],
-        );
-        $this->assertSame([], $normalizer->getDefaultContext($asIds)[HelperContextBuilder::EXCLUDED_FIELD_TYPES]);
-    }
-
-    public function testResolvingAnAlreadyResolvedContextChangesNothing()
-    {
         $normalizer = $this->createNormalizer();
-        $resolved = $normalizer->getDefaultContext([]);
-
-        $this->assertSame($resolved, $normalizer->getDefaultContext($resolved));
-    }
-
-    public function testNestedNormalizersReceiveThePassedAndRequiredContextButNotTheDefaults()
-    {
-        $passedDown = null;
-        $objectNormalizer = $this->createStub(NormalizerInterface::class);
-        $objectNormalizer->method('normalize')->willReturnCallback(
-            function (mixed $data, ?string $format, array $context) use (&$passedDown) {
-                $passedDown = $context;
-                return [];
-            },
-        );
-        $normalizer = new class (
-            $objectNormalizer,
-            new ArrayUtils(),
-            $this->createConfiguredStub(FieldFetcher::class, ['getFields' => []]),
-            $this->describer,
-        ) extends DataObjectNormalizer {
-            protected function addRequiredContext(array $context): array
-            {
-                return HelperContextBuilder::create()->withContext($context)->relationsAsIds()->toArray();
-            }
-        };
-        $passed = HelperContextBuilder::create()->withLanguage('en')->toArray();
-
-        $normalizer->normalize($this->createStub(Concrete::class), 'json', $passed);
-
-        $this->assertSame(
-            [HelperContextBuilder::LANGUAGE => 'en', HelperContextBuilder::RELATIONS_AS_IDS => true],
-            $passedDown,
-        );
-    }
-
-    public function testSubclassCallingToStandardObjectWithItsOwnContextStillGetsTheDefaults()
-    {
-        $requested = null;
-        $fieldFetcher = $this->createStub(FieldFetcher::class);
-        $fieldFetcher->method('getFields')->willReturnCallback(
-            function (object $object, bool $includeId, bool $includeProperties, array $excludedFields) use (
-                &$requested,
-            ) {
-                $requested = compact('includeId', 'includeProperties', 'excludedFields');
-                return [];
-            },
-        );
-        $normalizer = new class (
-            $this->createStub(NormalizerInterface::class),
-            new ArrayUtils(),
-            $fieldFetcher,
-            $this->describer,
-        ) extends DataObjectNormalizer {
-            public function normalize(mixed $data, ?string $format = null, array $context = []): array
-            {
-                $ownContext = HelperContextBuilder::create()->excludeFields(['secret'])->toArray();
-
-                return (array) $this->toStandardObject($data, $format, $ownContext);
-            }
-        };
 
         $normalizer->normalize($this->createStub(Concrete::class), 'json');
+        $excludedByDefault = $this->requestedFields['excludedFieldTypes'];
+        $normalizer->normalize($this->createStub(Concrete::class), 'json', $asIds);
+        $excludedAsIds = $this->requestedFields['excludedFieldTypes'];
 
-        $this->assertTrue($requested['includeId']);
-        $this->assertFalse($requested['includeProperties']);
-        $this->assertSame(['secret'], $requested['excludedFields']);
+        $this->assertSame(['reverseObjectRelation'], $excludedByDefault);
+        $this->assertSame([], $excludedAsIds);
+    }
+
+    public function testNestedNormalizersReceiveThePassedContextUnchanged()
+    {
+        $passed = HelperContextBuilder::create()->withLanguage('en')->toArray();
+
+        $this->createNormalizer()->normalize($this->createStub(Concrete::class), 'json', $passed);
+
+        $this->assertSame($passed, $this->passedDown);
+    }
+
+    public function testNestedNormalizersAlsoReceiveTheRequiredContext()
+    {
+        $passed = HelperContextBuilder::create()->withLanguage('en')->toArray();
+
+        $this->createNormalizerWhichRequiresNoId()->normalize($this->createStub(Concrete::class), 'json', $passed);
+
+        $this->assertSame(
+            [HelperContextBuilder::LANGUAGE => 'en', HelperContextBuilder::INCLUDE_ID => false],
+            $this->passedDown,
+        );
     }
 
     public function testRequiredContextReachesTheWholeNormalizer()
     {
-        $objectNormalizer = $this->createStub(NormalizerInterface::class);
-        $objectNormalizer->method('normalize')->willReturnCallback(fn(object $output) => (array) $output);
-        $normalizer = new class (
-            $objectNormalizer,
-            new ArrayUtils(),
-            $this->createConfiguredStub(FieldFetcher::class, ['getFields' => []]),
-            $this->describer,
-        ) extends DataObjectNormalizer {
+        $normalizer = new class (...$this->createDependencies()) extends DataObjectNormalizer {
             protected function addRequiredContext(array $context): array
             {
                 return HelperContextBuilder::create()->withContext($context)->includeChildren()->toArray();
@@ -171,13 +109,69 @@ class ObjectNormalizerContextTest extends TestCase
         $this->assertArrayHasKey('children', $normalized);
     }
 
+    public function testSubclassCallingToStandardObjectWithItsOwnContextStillGetsTheFallbacks()
+    {
+        $normalizer = new class (...$this->createDependencies()) extends DataObjectNormalizer {
+            public function normalize(mixed $data, ?string $format = null, array $context = []): array
+            {
+                $ownContext = HelperContextBuilder::create()->excludeFields(['secret'])->toArray();
+
+                return (array) $this->toStandardObject($data, $format, $ownContext);
+            }
+        };
+
+        $normalizer->normalize($this->createStub(Concrete::class), 'json');
+
+        $this->assertTrue($this->requestedFields['includeId']);
+        $this->assertFalse($this->requestedFields['includeProperties']);
+        $this->assertSame(['secret'], $this->requestedFields['excludedFields']);
+    }
+
     private function createNormalizer(): DataObjectNormalizer
     {
-        return new DataObjectNormalizer(
-            $this->createStub(NormalizerInterface::class),
-            new ArrayUtils(),
-            $this->createStub(FieldFetcher::class),
-            $this->describer,
+        return new DataObjectNormalizer(...$this->createDependencies());
+    }
+
+    private function createNormalizerWhichRequiresNoId(): DataObjectNormalizer
+    {
+        return new class (...$this->createDependencies()) extends DataObjectNormalizer {
+            protected function addRequiredContext(array $context): array
+            {
+                return HelperContextBuilder::create()->withContext($context)->includeId(false)->toArray();
+            }
+        };
+    }
+
+    /** Dependencies which record which fields were asked for and what was handed to nested normalizers */
+    private function createDependencies(): array
+    {
+        $objectNormalizer = $this->createStub(NormalizerInterface::class);
+        $objectNormalizer->method('normalize')->willReturnCallback(
+            function (object $output, ?string $format, array $context) {
+                $this->passedDown = $context;
+                return (array) $output;
+            },
         );
+        $fieldFetcher = $this->createStub(FieldFetcher::class);
+        $fieldFetcher->method('getFields')->willReturnCallback(
+            function (
+                object $object,
+                bool $includeId,
+                bool $includeProperties,
+                array $excludedFields,
+                ?array $includedFieldTypes,
+                array $excludedFieldTypes,
+            ) {
+                $this->requestedFields = compact(
+                    'includeId',
+                    'includeProperties',
+                    'excludedFields',
+                    'excludedFieldTypes',
+                );
+                return [];
+            },
+        );
+
+        return [$objectNormalizer, new ArrayUtils(), $fieldFetcher, $this->describer];
     }
 }

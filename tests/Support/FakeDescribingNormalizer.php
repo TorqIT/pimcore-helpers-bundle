@@ -16,6 +16,8 @@ final class FakeDescribingNormalizer implements DescribingNormalizerInterface
 {
     use PimcoreModelSupportTrait;
 
+    public ?Model $describedModel = null;
+
     /** @param class-string[] $supportedClasses */
     public function __construct(
         protected PimcoreModelDescriber $describer,
@@ -24,6 +26,7 @@ final class FakeDescribingNormalizer implements DescribingNormalizerInterface
 
     public function describe(Model $model, Schema $schema): void
     {
+        $this->describedModel = $model;
         $schema->type = 'object';
     }
 

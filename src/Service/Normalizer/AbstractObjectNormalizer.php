@@ -43,18 +43,18 @@ abstract class AbstractObjectNormalizer implements DescribingNormalizerInterface
         ?string $format = null,
         array $context = [],
     ): array|string|int|float|bool|ArrayObject|null {
-        $context = $this->getDefaultContext($context);
+        $context = $this->addRequiredContext($context);
         $object = $this->toStandardObject($data, $format, $context);
         return $this->normalizer->normalize($object, $format, $context);
     }
 
     public function describe(Model $model, Schema $schema): void
     {
-        $context = $this->getDefaultContext($model->getSerializationContext());
+        $context = $this->addRequiredContext($model->getSerializationContext());
         $object = $this->fieldFetcher->toObject($model->getTypeInfo()->getClassName());
 
         $schema->type = 'object';
-        foreach ($this->getFields($object, $context) as $field) {
+        foreach ($this->getFields($object, context: $context) as $field) {
             $property = Util::getProperty($schema, $field);
             $definition = $this->fieldFetcher->getFieldDefinition($object, $field);
 
@@ -68,20 +68,6 @@ abstract class AbstractObjectNormalizer implements DescribingNormalizerInterface
         }
     }
 
-    public function getDefaultContext(array $context): array
-    {
-        return [
-            HelperContextBuilder::INCLUDE_ID => true,
-            HelperContextBuilder::INCLUDE_PROPERTIES => false,
-            HelperContextBuilder::EXCLUDED_FIELDS => [],
-            HelperContextBuilder::INCLUDED_FIELD_TYPES => null,
-            HelperContextBuilder::EXCLUDED_FIELD_TYPES => [],
-            HelperContextBuilder::EMPTY_ARRAYS_AS_NULL => false,
-            HelperContextBuilder::SKIP_NULL_VALUES => false,
-            ...$this->addRequiredContext($context),
-        ];
-    }
-
     protected function addRequiredContext(array $context): array
     {
         return $context;
@@ -89,12 +75,11 @@ abstract class AbstractObjectNormalizer implements DescribingNormalizerInterface
 
     protected function toStandardObject(mixed $data, ?string $format = null, array $context = []): stdClass
     {
-        $context = $this->getDefaultContext($context);
         $castEmptyArrayToNull = $this->utils->get(HelperContextBuilder::EMPTY_ARRAYS_AS_NULL, $context, false);
         $skipNullValues = $this->utils->get(HelperContextBuilder::SKIP_NULL_VALUES, $context, false);
 
         $output = new stdClass();
-        $fields = $this->getFields($data, $context);
+        $fields = $this->getFields($data, $format, $context);
         foreach ($fields as $field) {
             $value = $this->getValue($data, $field, $format, $context);
             if ($castEmptyArrayToNull && is_array($value) && count($value) === 0) {
@@ -121,15 +106,15 @@ abstract class AbstractObjectNormalizer implements DescribingNormalizerInterface
     }
 
     /* @return string[] */
-    private function getFields(object $data, array $context = []): array
+    protected function getFields(object $data, ?string $format = null, array $context = []): array
     {
         return $this->fieldFetcher->getFields(
             $data,
-            includeId: $context[HelperContextBuilder::INCLUDE_ID],
-            includeProperties: $context[HelperContextBuilder::INCLUDE_PROPERTIES],
-            excludedFields: $context[HelperContextBuilder::EXCLUDED_FIELDS],
-            includedFieldTypes: $context[HelperContextBuilder::INCLUDED_FIELD_TYPES],
-            excludedFieldTypes: $context[HelperContextBuilder::EXCLUDED_FIELD_TYPES],
+            includeId: $this->utils->get(HelperContextBuilder::INCLUDE_ID, $context, true),
+            includeProperties: $this->utils->get(HelperContextBuilder::INCLUDE_PROPERTIES, $context, false),
+            excludedFields: $this->utils->get(HelperContextBuilder::EXCLUDED_FIELDS, $context, []),
+            includedFieldTypes: $this->utils->get(HelperContextBuilder::INCLUDED_FIELD_TYPES, $context),
+            excludedFieldTypes: $this->utils->get(HelperContextBuilder::EXCLUDED_FIELD_TYPES, $context, []),
         );
     }
 

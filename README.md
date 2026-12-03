@@ -46,8 +46,10 @@ Reference the class as a model:
 #[OA\Response(response: 200, content: new OA\JsonContent(ref: new Model(type: Product::class)))]
 ```
 
-The schema is built by the same normalizer which serializes that class, using the same context. To shape both the
-output and its schema, extend a normalizer and set the context it always applies:
+The schema is built by the same normalizer which serializes that class. Context which defines the shape of the
+output belongs in `addRequiredContext()`: it is applied on top of whatever the caller passes, used for both the
+output and its schema, and handed on to nested normalizers. Context set anywhere else, such as in an overridden
+`normalize()`, still shapes the output but is invisible to the schema.
 
 ```php
 #[Autoconfigure(tags: [['name' => 'serializer.normalizer', 'priority' => -1]])]

@@ -17,6 +17,7 @@ use Torq\PimcoreHelpersBundle\Service\Normalizer\FieldCollectionDataNormalizer;
 use Torq\PimcoreHelpersBundle\Service\Normalizer\ObjectBrickDataNormalizer;
 use Torq\PimcoreHelpersBundle\Service\Normalizer\VideoNormalizer;
 use Torq\PimcoreHelpersBundle\Service\Utility\ArrayUtils;
+use Torq\PimcoreHelpersBundle\Tests\Support\FakeDescribingNormalizer;
 use Torq\PimcoreHelpersBundle\Tests\Support\FixtureBrick;
 use Torq\PimcoreHelpersBundle\Tests\Support\FixtureFieldCollection;
 use Torq\PimcoreHelpersBundle\Tests\Support\ObjectDescriptionTestTrait;
@@ -178,6 +179,22 @@ class ObjectNormalizerDescriptionTest extends TestCase
         $this->assertSame(
             ['fixtureBrick' => ['$ref' => '#/components/schemas/FixtureBrick']],
             $described['properties'],
+        );
+    }
+
+    public function testNestedModelsReceiveTheContextWithoutTheFallbacksOfTheirParent()
+    {
+        $bricks = new FieldDef\Objectbricks();
+        $bricks->allowedTypes = ['fixtureBrick'];
+        $brickNormalizer = new FakeDescribingNormalizer($this->describer, [self::BRICK_NAMESPACE . 'FixtureBrick']);
+        $this->registerNormalizers($brickNormalizer);
+        $context = HelperContextBuilder::create()->relationsAsIds()->withLanguage('en')->toArray();
+
+        $this->describeFields(['details' => $bricks], $context);
+
+        $this->assertSame(
+            [HelperContextBuilder::RELATIONS_AS_IDS => true],
+            $brickNormalizer->describedModel->getSerializationContext(),
         );
     }
 

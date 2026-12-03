@@ -23,24 +23,6 @@ class DataObjectNormalizer extends AbstractObjectNormalizer
         AbstractObject::OBJECT_TYPE_FOLDER,
     ];
 
-    public function getDefaultContext(array $context): array
-    {
-        $context = [
-            HelperContextBuilder::INHERIT_VALUES => true,
-            HelperContextBuilder::INCLUDE_CHILDREN => false,
-            HelperContextBuilder::CHILD_TYPES => self::DEFAULT_CHILD_TYPES,
-            ...parent::getDefaultContext($context),
-        ];
-        if ($this->utils->get(HelperContextBuilder::RELATIONS_AS_IDS, $context)) {
-            return $context;
-        }
-
-        return HelperContextBuilder::create()
-            ->withContext($context)
-            ->addExcludedFieldType('reverseObjectRelation')
-            ->toArray();
-    }
-
     /** @param DataObject $data */
     protected function toStandardObject(mixed $data, ?string $format = null, array $context = []): stdClass
     {
@@ -72,8 +54,8 @@ class DataObjectNormalizer extends AbstractObjectNormalizer
     {
         parent::describe($model, $schema);
 
-        $context = $this->getDefaultContext($model->getSerializationContext());
-        if (!$context[HelperContextBuilder::INCLUDE_CHILDREN]) {
+        $context = $this->addRequiredContext($model->getSerializationContext());
+        if (!$this->utils->get(HelperContextBuilder::INCLUDE_CHILDREN, $context, false)) {
             return;
         }
 
@@ -81,7 +63,8 @@ class DataObjectNormalizer extends AbstractObjectNormalizer
         $children->type = 'array';
         $children->nullable = true;
         $children->items = new Items(['_context' => Util::createWeakContext($children->_context)]);
-        if ($context[HelperContextBuilder::CHILD_TYPES] !== [AbstractObject::OBJECT_TYPE_VARIANT]) {
+        $childTypes = $this->utils->get(HelperContextBuilder::CHILD_TYPES, $context, self::DEFAULT_CHILD_TYPES);
+        if ($childTypes !== [AbstractObject::OBJECT_TYPE_VARIANT]) {
             $children->items->type = 'object';
             return;
         }
@@ -92,6 +75,18 @@ class DataObjectNormalizer extends AbstractObjectNormalizer
             $children->items,
             $model->getSerializationContext(),
         );
+    }
+
+    protected function getFields(object $data, ?string $format = null, array $context = []): array
+    {
+        if (!$this->utils->get(HelperContextBuilder::RELATIONS_AS_IDS, $context)) {
+            $context = HelperContextBuilder::create()
+                ->withContext($context)
+                ->addExcludedFieldType('reverseObjectRelation')
+                ->toArray();
+        }
+
+        return parent::getFields($data, $format, $context);
     }
 
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool

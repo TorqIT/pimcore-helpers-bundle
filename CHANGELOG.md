@@ -11,8 +11,6 @@ Adds OpenAPI model describers to the normalizers. This is a breaking change for 
   A subclass which defines its own constructor has to accept it and pass it to the parent.
   Until it does, the API documentation and the console fail as well as normalization, because Nelmio constructs
   every describing normalizer.
-* `AbstractObjectNormalizer::getFields()` is private. To change which fields are normalized, override
-  `addRequiredContext()` instead.
 * The remaining normalizers which now describe their output also take a `PimcoreModelDescriber`. This only matters
   if you construct them by hand: `CarbonPeriodNormalizer`, `ElementMetadataNormalizer`, `HotspotImageNormalizer`,
   `ImageGalleryNormalizer`, `ListingNormalizer`, `NumericRangeNormalizer`, `ObjectMetadataNormalizer`,

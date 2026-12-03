@@ -83,13 +83,15 @@ class RelationDescriptionTest extends KernelTestCase
     }
 
     /** The stubbed fields are the same for every class, so the related class relates back to itself */
-    public function testClassWhichRelatesToItselfIsDescribedOnce()
+    public function testClassReferencedBothDirectlyAndThroughARelationIsDescribedOnce()
     {
         $relation = $this->relationToFixture(new FieldDef\ManyToManyObjectRelation());
-
         $this->describeFields(['related' => $relation]);
 
+        $ref = $this->registry->register($this->modelOf('Pimcore\\Model\\DataObject\\FixtureObject'));
+
         $schemas = $this->getReferencedSchemas();
+        $this->assertSame(self::FIXTURE_REF['$ref'], $ref);
         $this->assertSame(['FixtureObject'], array_keys($schemas));
         $this->assertSame(self::FIXTURE_REF, $schemas['FixtureObject']['properties']['related']['items']);
     }
