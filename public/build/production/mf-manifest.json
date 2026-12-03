@@ -20,7 +20,7 @@
       "api": ""
     },
     "globalName": "pimcore_helpers_bundle",
-    "pluginVersion": "2.9.4",
+    "pluginVersion": "2.9.5",
     "publicPath": "/bundles/torqpimcorehelpers/build/production/"
   },
   "shared": [
@@ -42,7 +42,8 @@
           "sync": []
         }
       },
-      "fallback": ""
+      "fallback": "",
+      "shareScope": "default"
     },
     {
       "id": "pimcore_helpers_bundle:antd",
@@ -54,7 +55,7 @@
         "js": {
           "async": [],
           "sync": [
-            "static/js/async/363.220adeb8.js"
+            "static/js/async/271.68a5cb4d.js"
           ]
         },
         "css": {
@@ -62,14 +63,15 @@
           "sync": []
         }
       },
-      "fallback": ""
+      "fallback": "",
+      "shareScope": "default"
     },
     {
       "id": "pimcore_helpers_bundle:react-dom",
       "name": "react-dom",
       "version": "18.3.1",
       "singleton": true,
-      "requiredVersion": "^18.3.1",
+      "requiredVersion": false,
       "assets": {
         "js": {
           "async": [],
@@ -83,14 +85,15 @@
           "sync": []
         }
       },
-      "fallback": ""
+      "fallback": "",
+      "shareScope": "default"
     },
     {
       "id": "pimcore_helpers_bundle:react",
       "name": "react",
       "version": "18.3.1",
       "singleton": true,
-      "requiredVersion": "^18.3.1",
+      "requiredVersion": false,
       "assets": {
         "js": {
           "async": [],
@@ -104,7 +107,8 @@
           "sync": []
         }
       },
-      "fallback": ""
+      "fallback": "",
+      "shareScope": "default"
     }
   ],
   "remotes": [
