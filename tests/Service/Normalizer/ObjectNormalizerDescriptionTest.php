@@ -122,6 +122,19 @@ class ObjectNormalizerDescriptionTest extends TestCase
         );
     }
 
+    public function testFieldWhoseTypeCannotBeResolvedIsLeftUntyped()
+    {
+        $custom = $this->createConfiguredStub(FieldDef\Input::class, [
+            'getFieldType' => 'customField',
+            'getPhpdocReturnType' => 'static',
+        ]);
+
+        $properties = $this->describeFields(['custom' => $custom, 'name' => new FieldDef\Input()]);
+
+        $this->assertSame(['nullable' => true], $properties['custom']);
+        $this->assertSame(self::NULLABLE_STRING, $properties['name']);
+    }
+
     public function testEncryptedFieldIsDescribedAsTheFieldItEncrypts()
     {
         $encrypted = new FieldDef\EncryptedField();

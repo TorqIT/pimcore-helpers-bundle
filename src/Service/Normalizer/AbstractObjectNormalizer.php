@@ -14,6 +14,7 @@ use Pimcore\Model\DataObject\Data\Video;
 use stdClass;
 use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
+use Symfony\Component\TypeInfo\Exception\ExceptionInterface as UnresolvableTypeException;
 use Symfony\Component\TypeInfo\TypeResolver\TypeResolver;
 use Torq\PimcoreHelpersBundle\Model\Common\HelperContextBuilder;
 use Torq\PimcoreHelpersBundle\Service\Common\FieldFetcher;
@@ -279,9 +280,17 @@ abstract class AbstractObjectNormalizer implements DescribingNormalizerInterface
 
     private function describePhpdocType(?string $phpdocType, Schema $schema, array $context): void
     {
-        if ($phpdocType !== null) {
-            $this->describer->describeType($this->getTypeResolver()->resolve($phpdocType), $schema, $context);
+        if ($phpdocType === null) {
+            return;
         }
+
+        try {
+            $type = $this->getTypeResolver()->resolve($phpdocType);
+        } catch (UnresolvableTypeException) {
+            return;
+        }
+
+        $this->describer->describeType($type, $schema, $context);
     }
 
     private function getTypeResolver(): TypeResolver

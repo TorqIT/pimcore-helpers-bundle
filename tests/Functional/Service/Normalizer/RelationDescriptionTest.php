@@ -72,6 +72,18 @@ class RelationDescriptionTest extends KernelTestCase
         $this->assertSame(self::FIXTURE_REF, $properties['members']['items']);
     }
 
+    public function testRelationToAClassWhichNoLongerExistsIsLeftUntyped()
+    {
+        $relation = new FieldDef\ManyToOneRelation();
+        $relation->setObjectsAllowed(true);
+        $relation->setClasses([['classes' => 'DeletedClass']]);
+
+        $properties = $this->describeFields(['owner' => $relation, 'name' => new FieldDef\Input()]);
+
+        $this->assertSame(['nullable' => true], $properties['owner']);
+        $this->assertSame(self::NULLABLE_STRING, $properties['name']);
+    }
+
     public function testRelationToAnyObjectIsAGenericObject()
     {
         $relation = new FieldDef\ManyToOneRelation();
