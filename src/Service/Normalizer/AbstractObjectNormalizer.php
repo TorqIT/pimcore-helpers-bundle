@@ -31,6 +31,8 @@ abstract class AbstractObjectNormalizer implements DescribingNormalizerInterface
 
     private const array SINGLE_RELATION_FIELDS = ['manyToOneRelation', 'image', 'hotspotimage'];
 
+    private TypeResolver $typeResolver;
+
     public function __construct(
         #[Autowire(service: 'serializer.normalizer.object')] protected NormalizerInterface $normalizer,
         protected ArrayUtils $utils,
@@ -278,8 +280,13 @@ abstract class AbstractObjectNormalizer implements DescribingNormalizerInterface
     private function describePhpdocType(?string $phpdocType, Schema $schema, array $context): void
     {
         if ($phpdocType !== null) {
-            $this->describer->describeType(TypeResolver::create()->resolve($phpdocType), $schema, $context);
+            $this->describer->describeType($this->getTypeResolver()->resolve($phpdocType), $schema, $context);
         }
+    }
+
+    private function getTypeResolver(): TypeResolver
+    {
+        return $this->typeResolver ??= TypeResolver::create();
     }
 
     abstract public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool;
