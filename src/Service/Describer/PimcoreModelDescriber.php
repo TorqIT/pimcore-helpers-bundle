@@ -82,7 +82,7 @@ class PimcoreModelDescriber implements ModelDescriberInterface, ModelRegistryAwa
         );
     }
 
-    /** A normalizer for the exact class describes it ahead of one which only supports a parent class */
+    /** A normalizer describes a class unless another normalizer supports a more specific ancestor of it */
     public function isSupportedBy(DescribingNormalizerInterface $normalizer, Model $model): bool
     {
         $type = $model->getTypeInfo();
@@ -90,14 +90,8 @@ class PimcoreModelDescriber implements ModelDescriberInterface, ModelRegistryAwa
             return false;
         }
 
-        $class = $type->getClassName();
-        $supportedClasses = $this->getSupportedClasses($normalizer);
-        if (in_array($class, $supportedClasses, true)) {
-            return true;
-        }
-
-        return $this->utils->any($supportedClasses, fn(string $supported) => is_a($class, $supported, true)) &&
-            !$this->isSupportedExactly($class);
+        $closestAncestors = $this->getClosestSupportedAncestors($type->getClassName());
+        return array_intersect($this->getSupportedClasses($normalizer), $closestAncestors) !== [];
     }
 
     public function describeType(Type $type, Schema $schema, array $context): void
@@ -225,16 +219,28 @@ class PimcoreModelDescriber implements ModelDescriberInterface, ModelRegistryAwa
         );
     }
 
-    private function isSupportedExactly(string $class): bool
+    /** @return string[] the supported classes the class is or extends, without those another one is closer than */
+    private function getClosestSupportedAncestors(string $class): array
     {
-        return $this->utils->any(
-            [...$this->describingNormalizers],
-            fn(DescribingNormalizerInterface $normalizer) => in_array(
-                $class,
-                $this->getSupportedClasses($normalizer),
-                true,
+        $ancestors = array_filter(
+            $this->getAllSupportedClasses(),
+            fn(string $supported) => is_a($class, $supported, true),
+        );
+
+        return array_filter(
+            $ancestors,
+            fn(string $ancestor) => !$this->utils->any(
+                $ancestors,
+                fn(string $other) => $other !== $ancestor && is_a($other, $ancestor, true),
             ),
         );
+    }
+
+    /** @return string[] */
+    private function getAllSupportedClasses(): array
+    {
+        $supportedClasses = array_map($this->getSupportedClasses(...), [...$this->describingNormalizers]);
+        return array_unique(array_merge(...$supportedClasses));
     }
 
     /** @return string[] */

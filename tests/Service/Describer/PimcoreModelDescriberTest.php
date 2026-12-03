@@ -12,6 +12,7 @@ use OpenApi\Generator;
 use PHPUnit\Framework\TestCase;
 use Pimcore\Model\Asset;
 use Pimcore\Model\Asset\Image;
+use Pimcore\Model\Element\AbstractElement;
 use Pimcore\Model\DataObject\Data\Consent;
 use Pimcore\Model\DataObject\Data\Link;
 use stdClass;
@@ -241,6 +242,28 @@ class PimcoreModelDescriberTest extends TestCase
 
         $this->assertFalse($this->describer->isSupportedBy($assetNormalizer, $this->modelOf(Image::class)));
         $this->assertTrue($this->describer->isSupportedBy($imageNormalizer, $this->modelOf(Image::class)));
+    }
+
+    public function testNormalizerForTheClosestAncestorDescribesAClassNoNormalizerClaimsExactly()
+    {
+        $elementNormalizer = new FakeDescribingNormalizer($this->describer, [AbstractElement::class]);
+        $assetNormalizer = new FakeDescribingNormalizer($this->describer, [Asset::class]);
+        $this->normalizers->append($elementNormalizer);
+        $this->normalizers->append($assetNormalizer);
+
+        $this->assertFalse($this->describer->isSupportedBy($elementNormalizer, $this->modelOf(Image::class)));
+        $this->assertTrue($this->describer->isSupportedBy($assetNormalizer, $this->modelOf(Image::class)));
+    }
+
+    public function testNormalizersWhichClaimTheSameClassBothSupportIt()
+    {
+        $first = new FakeDescribingNormalizer($this->describer, [Asset::class]);
+        $second = new FakeDescribingNormalizer($this->describer, [Asset::class]);
+        $this->normalizers->append($first);
+        $this->normalizers->append($second);
+
+        $this->assertTrue($this->describer->isSupportedBy($first, $this->modelOf(Asset::class)));
+        $this->assertTrue($this->describer->isSupportedBy($second, $this->modelOf(Asset::class)));
     }
 
     public function testNormalizerDoesNotSupportAnUnrelatedClassOrANonObjectType()
