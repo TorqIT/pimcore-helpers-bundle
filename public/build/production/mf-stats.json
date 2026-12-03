@@ -20,7 +20,7 @@
       "api": ""
     },
     "globalName": "pimcore_helpers_bundle",
-    "pluginVersion": "2.9.4",
+    "pluginVersion": "2.9.5",
     "publicPath": "/bundles/torqpimcorehelpers/build/production/"
   },
   "shared": [
@@ -64,7 +64,7 @@
         "js": {
           "async": [],
           "sync": [
-            "static/js/async/363.220adeb8.js"
+            "static/js/async/271.68a5cb4d.js"
           ]
         },
         "css": {
@@ -80,7 +80,7 @@
     },
     {
       "singleton": true,
-      "requiredVersion": "^18.3.1",
+      "requiredVersion": false,
       "shareScope": "default",
       "eager": true,
       "name": "react-dom",
@@ -105,7 +105,7 @@
     },
     {
       "singleton": true,
-      "requiredVersion": "^18.3.1",
+      "requiredVersion": false,
       "shareScope": "default",
       "eager": true,
       "name": "react",
