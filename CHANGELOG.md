@@ -27,3 +27,8 @@ Adds OpenAPI model describers to the normalizers. This is a breaking change for 
 * `ArrayField` declares its value as `string[]|null`. Generated class docblocks change the next time classes are
   rebuilt.
 * `FieldFetcher` accepts the class name of an object brick, and `FieldFetcher::toObject()` is public.
+
+**Added**
+
+* `HelperContextBuilder::assetsAsUrls()` normalizes an asset to its full path instead of an object of its file
+  details, and describes it as a string. An image uses its thumbnail's path when `useThumbnail()` is also set.

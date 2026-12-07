@@ -89,9 +89,26 @@ What gets described:
 
 * Fields, from their class definition: scalars, dates, relations, object bricks, field collections and blocks.
 * Relations as IDs when the context sets `relationsAsIds()`, and otherwise as a reference to the related class.
+* Assets as a string when the context sets `assetsAsUrls()`, and otherwise as an object of their file details.
 * Assets, quantity values, ranges, videos, galleries and listings.
 * Classification stores, element properties and asset metadata are described as a generic object, because their
   shape lives in the database.
+
+### Output which depends on the caller
+
+When the output is narrowed per request, such as by the current user's permissions, keep the widest shape in
+`addRequiredContext()` so the schema documents every field a caller could receive, and narrow the context in
+`toStandardObject()`. That context only selects the fields of this object: nested normalizers still get the context
+from `addRequiredContext()`.
+
+```php
+protected function toStandardObject(mixed $data, ?string $format = null, array $context = []): stdClass
+{
+    $context[HelperContextBuilder::EXCLUDED_FIELDS] = $this->getFieldsHiddenFromCurrentUser();
+
+    return parent::toStandardObject($data, $format, $context);
+}
+```
 
 To describe a value class of your own, implement `DescribingNormalizerInterface` on its normalizer, use
 `PimcoreModelSupportTrait`, and inject `PimcoreModelDescriber` for anything the normalizer doesn't describe itself:
