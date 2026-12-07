@@ -76,8 +76,14 @@ class ProductNormalizer extends DataObjectNormalizer
 }
 ```
 
-A normalizer for the exact class is used ahead of one for a parent class, so `ProductNormalizer` describes `Product`
-and `DataObjectNormalizer` describes every other data object.
+The normalizer which supports the closest ancestor of a class describes it, so `ProductNormalizer` describes
+`Product` and anything extending it, and `DataObjectNormalizer` describes every other data object.
+
+> 🚨 **Runtime Gotcha**
+>
+> A subclass which doesn't override `supportsNormalization()` and `getSupportedTypes()` inherits them, and so claims
+> every data object. It then competes with `DataObjectNormalizer` for all of them, for both normalizing and describing.
+> Override both unless replacing the generic normalizer is the intent.
 
 What gets described:
 
