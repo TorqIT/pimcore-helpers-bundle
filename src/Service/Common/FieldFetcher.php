@@ -111,7 +111,7 @@ class FieldFetcher
     {
         $object = $this->toObject($object);
         if ($object instanceof DataObject) {
-            if ($object->getClassId() === null) {
+            if ($object->getClassId() !== null) {
                 return $object->getClass()->getFieldDefinition($field);
             }
         } else {
