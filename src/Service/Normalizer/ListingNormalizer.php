@@ -24,14 +24,13 @@ class ListingNormalizer implements DescribingNormalizerInterface
     public function __construct(
         #[Autowire(service: 'serializer.normalizer.object')] private NormalizerInterface $normalizer,
         protected PimcoreModelDescriber $describer,
-    ) {
-    }
+    ) {}
 
     /** @param Listing $data */
     public function normalize(
         mixed $data,
         ?string $format = null,
-        array $context = []
+        array $context = [],
     ): array|string|int|float|bool|ArrayObject|null {
         $output = new stdClass();
         $output->data = $data->getData();
@@ -42,11 +41,7 @@ class ListingNormalizer implements DescribingNormalizerInterface
 
     public function describe(Model $model, Schema $schema): void
     {
-        $this->describer->describeObject(
-            ['pageTotal' => 'integer', 'total' => 'integer'],
-            $schema,
-            nullable: false,
-        );
+        $this->describer->describeObject(['pageTotal' => 'integer', 'total' => 'integer'], $schema, nullable: false);
 
         $data = Util::getProperty($schema, 'data');
         $data->type = 'array';

@@ -85,12 +85,25 @@ class ObjectNormalizerDescriptionTest extends TestCase
         $this->assertStringContainsString('Y-m-d', $formatted['description']);
     }
 
-    public function testIdAndPropertiesAreDescribedWithoutAFieldDefinition()
+    public function testIdIsAnInteger()
     {
-        $properties = $this->describeFields(['id' => null, 'properties' => null]);
+        $properties = $this->describeFields(['id' => null]);
 
         $this->assertSame(['type' => 'integer'], $properties['id']);
-        $this->assertSame(['type' => 'object'], $properties['properties']);
+    }
+
+    public function testElementPropertiesAreAMapOrAnEmptyArrayWhenThereAreNone()
+    {
+        $described = $this->describeFields(['properties' => null])['properties'];
+
+        $this->assertTrue($described['nullable']);
+        $this->assertSame(
+            [
+                ['type' => 'object', 'additionalProperties' => true],
+                ['type' => 'array', 'items' => [], 'maxItems' => 0],
+            ],
+            $described['oneOf'],
+        );
     }
 
     public function testRelationsAreIdsWhenTheContextAsksForThem()

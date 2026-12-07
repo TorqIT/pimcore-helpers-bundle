@@ -66,7 +66,17 @@ abstract class AbstractObjectNormalizer implements DescribingNormalizerInterface
             } elseif ($field === 'id') {
                 $property->type = 'integer';
             } elseif ($field === 'properties') {
-                $property->type = 'object';
+                $weakContext = Util::createWeakContext($schema->_context);
+                $schema->nullable = true;
+                $schema->oneOf = [
+                    new Schema(['type' => 'object', 'additionalProperties' => true, '_context' => $weakContext]),
+                    new Schema([
+                        'type' => 'array',
+                        'items' => new Items(['_context' => $weakContext]),
+                        'maxItems' => 0,
+                        '_context' => $weakContext,
+                    ]),
+                ];
             }
         }
     }
