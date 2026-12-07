@@ -208,6 +208,9 @@ class PimcoreModelDescriber implements ModelDescriberInterface, ModelRegistryAwa
         };
         if ($openApiType !== null) {
             $schema->type = $openApiType;
+            if ($openApiType === 'array') {
+                $schema->items = new Items(['_context' => Util::createWeakContext($schema->_context)]);
+            }
         }
     }
 

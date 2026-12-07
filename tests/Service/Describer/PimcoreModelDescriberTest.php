@@ -80,6 +80,18 @@ class PimcoreModelDescriberTest extends TestCase
         }
     }
 
+    public function testArrayOfUnknownValuesHasUntypedItems()
+    {
+        $resolved = $this->newSchema();
+        $builtin = $this->newSchema();
+
+        $this->describer->describeType(Type::array(), $resolved, []);
+        $this->describer->describeType(Type::builtin('array'), $builtin, []);
+
+        $this->assertSame('{"type":"array","items":{}}', $this->toCompactJson($resolved));
+        $this->assertSame('{"type":"array","items":{}}', $this->toCompactJson($builtin));
+    }
+
     public function testUnknownTypeIsLeftUntyped()
     {
         $schema = $this->newSchema();
@@ -282,6 +294,11 @@ class PimcoreModelDescriberTest extends TestCase
         $this->expectException(LogicException::class);
 
         $this->describer->describe($this->modelOf(Asset::class), $this->newSchema());
+    }
+
+    private function toCompactJson(Schema $schema): string
+    {
+        return json_encode(json_decode($schema->toJson()));
     }
 
     /** @param class-string[] ...$supportedClasses the classes claimed by each registered normalizer */

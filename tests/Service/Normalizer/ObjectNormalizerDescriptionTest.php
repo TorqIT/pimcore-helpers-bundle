@@ -67,6 +67,13 @@ class ObjectNormalizerDescriptionTest extends TestCase
         $this->assertEquals($strings, $properties['aliases']);
     }
 
+    public function testTableFieldIsAnArrayWithUntypedItems()
+    {
+        $properties = $this->describeFields(['rows' => new FieldDef\Table()]);
+
+        $this->assertSame(['type' => 'array', 'items' => [], 'nullable' => true], $properties['rows']);
+    }
+
     public function testDateFieldFollowsTheContextDateFormat()
     {
         $context = HelperContextBuilder::create()->withDateFormat('Y-m-d')->toArray();
