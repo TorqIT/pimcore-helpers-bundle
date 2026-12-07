@@ -148,6 +148,15 @@ class ValueNormalizerDescriptionTest extends TestCase
         $this->assertEquals(self::ASSET_PROPERTIES, $described['properties']);
     }
 
+    public function testAssetIsAStringWhenAssetsAreUrls()
+    {
+        $context = HelperContextBuilder::create()->assetsAsUrls()->toArray();
+
+        $described = $this->describe($this->assetNormalizer, Asset::class, $context);
+
+        $this->assertSame(['type' => 'string'], $described);
+    }
+
     public function testHotspotImageIsDescribedAsItsImage()
     {
         $normalizer = new HotspotImageNormalizer($this->imageNormalizer, $this->describer);

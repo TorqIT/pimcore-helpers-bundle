@@ -39,4 +39,13 @@ class HelperContextBuilderTest extends TestCase
 
         $this->assertSame(['block'], $context[HelperContextBuilder::EXCLUDED_FIELD_TYPES]);
     }
+
+    public function testAssetsAsUrlsIsEnabledUnlessToldOtherwise()
+    {
+        $enabled = HelperContextBuilder::create()->assetsAsUrls()->toArray();
+        $disabled = HelperContextBuilder::create()->assetsAsUrls(false)->toArray();
+
+        $this->assertTrue($enabled[HelperContextBuilder::ASSETS_AS_URLS]);
+        $this->assertFalse($disabled[HelperContextBuilder::ASSETS_AS_URLS]);
+    }
 }

@@ -53,6 +53,7 @@ class PimcoreModelDescriber implements ModelDescriberInterface, ModelRegistryAwa
         HelperContextBuilder::INCLUDED_FIELD_TYPES,
         HelperContextBuilder::EXCLUDED_FIELD_TYPES,
         HelperContextBuilder::RELATIONS_AS_IDS,
+        HelperContextBuilder::ASSETS_AS_URLS,
     ];
 
     /** Value classes whose normalizers output a scalar */

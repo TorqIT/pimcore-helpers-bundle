@@ -14,6 +14,7 @@ use Symfony\Component\DependencyInjection\Attribute\Autowire;
 use Symfony\Component\HttpFoundation\RequestStack;
 use Symfony\Component\Serializer\Normalizer\NormalizerInterface;
 use Torq\PimcoreHelpersBundle\Model\Asset\AssetMetadata;
+use Torq\PimcoreHelpersBundle\Model\Common\HelperContextBuilder;
 use Torq\PimcoreHelpersBundle\Repository\AssetMetadataRepository;
 use Torq\PimcoreHelpersBundle\Service\Describer\PimcoreModelDescriber;
 use Torq\PimcoreHelpersBundle\Service\Utility\ArrayUtils;
@@ -30,15 +31,19 @@ class AssetNormalizer implements DescribingNormalizerInterface
         protected AssetMetadataRepository $metadataRepository,
         protected RequestStack $requestStack,
         protected PimcoreModelDescriber $describer,
-    ) {
-    }
+    ) {}
 
     /** @param Asset $data */
     public function normalize(
         mixed $data,
         ?string $format = null,
-        array $context = []
+        array $context = [],
     ): array|string|int|float|bool|ArrayObject|null {
+        $asUrls = $context[HelperContextBuilder::ASSETS_AS_URLS] ?? false;
+        if ($asUrls) {
+            return $this->getFullPath($data, $format, $context);
+        }
+
         $output = new stdClass();
         $output->id = $data->getId();
         $output->fullPath = $this->getFullPath($data, $format, $context);
@@ -53,14 +58,24 @@ class AssetNormalizer implements DescribingNormalizerInterface
 
     public function describe(Model $model, Schema $schema): void
     {
-        $this->describer->describeObject([
-            'id' => 'integer',
-            'fullPath' => 'string',
-            'fileName' => 'string',
-            'mimeType' => 'string',
-            'fileType' => 'string',
-            'fileSize' => 'string',
-        ], $schema, nullable: false);
+        $asUrls = $model->getSerializationContext()[HelperContextBuilder::ASSETS_AS_URLS] ?? false;
+        if ($asUrls) {
+            $schema->type = 'string';
+            return;
+        }
+
+        $this->describer->describeObject(
+            [
+                'id' => 'integer',
+                'fullPath' => 'string',
+                'fileName' => 'string',
+                'mimeType' => 'string',
+                'fileType' => 'string',
+                'fileSize' => 'string',
+            ],
+            $schema,
+            nullable: false,
+        );
 
         $metadata = Util::getProperty($schema, 'metadata');
         $metadata->type = 'object';

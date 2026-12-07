@@ -31,6 +31,7 @@ final class HelperContextBuilder extends AbstractNormalizerContextBuilder
     // Asset
     public const string THUMBNAIL = 'thumbnail';
     public const string IS_VALUE_SERIALIZED = 'isValueSerialized';
+    public const string ASSETS_AS_URLS = 'assetsAsUrls';
 
     // Color
     public const string WITH_ALPHA = 'withAlpha';
@@ -164,6 +165,11 @@ final class HelperContextBuilder extends AbstractNormalizerContextBuilder
     public function valuesAreSerialized(bool $isSerialized = true)
     {
         return $this->with(self::IS_VALUE_SERIALIZED, $isSerialized);
+    }
+
+    public function assetsAsUrls(bool $assetsAsUrls = true)
+    {
+        return $this->with(self::ASSETS_AS_URLS, $assetsAsUrls);
     }
 
     public function includeAlpha(bool $withAlpha = true)
