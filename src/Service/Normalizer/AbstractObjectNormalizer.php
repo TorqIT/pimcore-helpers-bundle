@@ -59,16 +59,14 @@ abstract class AbstractObjectNormalizer implements DescribingNormalizerInterface
         $schema->type = 'object';
         foreach ($this->getFields($object, context: $context) as $field) {
             $property = Util::getProperty($schema, $field);
-            $definition = $this->fieldFetcher->getFieldDefinition($object, $field);
 
-            if ($definition) {
-                $this->describeDefinition($definition, $property, $context);
-            } elseif ($field === 'id') {
+            if ($field === 'id') {
                 $property->type = 'integer';
+                continue;
             } elseif ($field === 'properties') {
-                $weakContext = Util::createWeakContext($schema->_context);
-                $schema->nullable = true;
-                $schema->oneOf = [
+                $weakContext = Util::createWeakContext($property->_context);
+                $property->nullable = true;
+                $property->oneOf = [
                     new Schema(['type' => 'object', 'additionalProperties' => true, '_context' => $weakContext]),
                     new Schema([
                         'type' => 'array',
@@ -77,6 +75,11 @@ abstract class AbstractObjectNormalizer implements DescribingNormalizerInterface
                         '_context' => $weakContext,
                     ]),
                 ];
+                continue;
+            }
+
+            if ($definition = $this->fieldFetcher->getFieldDefinition($object, $field)) {
+                $this->describeDefinition($definition, $property, $context);
             }
         }
     }

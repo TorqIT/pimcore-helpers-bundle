@@ -111,10 +111,13 @@ class FieldFetcher
     {
         $object = $this->toObject($object);
         if ($object instanceof DataObject) {
-            return $object->getClass()->getFieldDefinition($field);
+            if ($object->getClassId() === null) {
+                return $object->getClass()->getFieldDefinition($field);
+            }
         } else {
             return $object->getDefinition()->getFieldDefinition($field);
         }
+        return null;
     }
 
     public function getFieldColumnName(DataObject|FCData|BrickData|string $object, string $field)
@@ -153,7 +156,7 @@ class FieldFetcher
     public function toObject(DataObject|FCData|BrickData|string $object): DataObject|FCData|BrickData
     {
         if (is_string($object)) {
-            $object = (new ReflectionClass($object))->newInstanceWithoutConstructor();
+            $object = new ReflectionClass($object)->newInstanceWithoutConstructor();
             if (!($object instanceof DataObject) && !($object instanceof FCData) && !($object instanceof BrickData)) {
                 throw new InvalidArgumentException('Unsupported class for object: ' . $object::class);
             }
@@ -163,7 +166,7 @@ class FieldFetcher
 
     private function getLocalizedFieldDefinition(DataObject|FCData|BrickData $object, string $field): ?FieldDef
     {
-        if (!($object instanceof DataObject)) {
+        if (!($object instanceof DataObject) || $object->getClassId() === null) {
             return null;
         }
         $localizedFields = $object->getClass()->getFieldDefinition('localizedfields');
@@ -192,7 +195,7 @@ class FieldFetcher
 
     private function getFieldsFromFieldConsts(string $class)
     {
-        $constants = (new ReflectionClass($class))->getConstants(ReflectionClassConstant::IS_PUBLIC);
+        $constants = new ReflectionClass($class)->getConstants(ReflectionClassConstant::IS_PUBLIC);
         $fields = array_filter($constants, fn(string $key) => str_starts_with($key, 'FIELD'), ARRAY_FILTER_USE_KEY);
         return array_values($fields);
     }
