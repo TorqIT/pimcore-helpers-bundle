@@ -2,7 +2,10 @@
 
 namespace Torq\PimcoreHelpersBundle\Service\Normalizer;
 
-
+use Nelmio\ApiDocBundle\Model\Model;
+use Nelmio\ApiDocBundle\OpenApiPhp\Util;
+use OpenApi\Annotations\Items;
+use OpenApi\Annotations\Schema;
 use Pimcore\Model\DataObject\AbstractObject;
 use Pimcore\Model\DataObject\Concrete as DataObject;
 use stdClass;
@@ -47,15 +50,43 @@ class DataObjectNormalizer extends AbstractObjectNormalizer
         return $object;
     }
 
+    public function describe(Model $model, Schema $schema): void
+    {
+        parent::describe($model, $schema);
+
+        $context = $this->addRequiredContext($model->getSerializationContext());
+        if (!$this->utils->get(HelperContextBuilder::INCLUDE_CHILDREN, $context, false)) {
+            return;
+        }
+
+        $children = Util::getProperty($schema, 'children');
+        $children->type = 'array';
+        $children->nullable = true;
+        $children->items = new Items(['_context' => Util::createWeakContext($children->_context)]);
+        $childTypes = $this->utils->get(HelperContextBuilder::CHILD_TYPES, $context, self::DEFAULT_CHILD_TYPES);
+        if ($childTypes !== [AbstractObject::OBJECT_TYPE_VARIANT]) {
+            $children->items->type = 'object';
+            return;
+        }
+
+        // Variants share their parent's class, so they reference this same model
+        $this->describer->describeClass(
+            $model->getTypeInfo()->getClassName(),
+            $children->items,
+            $model->getSerializationContext(),
+        );
+    }
+
     protected function getFields(object $data, ?string $format = null, array $context = []): array
     {
-        $relationsAsIds = $this->utils->get(HelperContextBuilder::RELATIONS_AS_IDS, $context);
-        if (!$relationsAsIds) {
-            $context = HelperContextBuilder::create()->withContext($context);
-            $context = $context->addExcludedFieldType('reverseObjectRelation');
-            $context = $context->toArray();
+        if (!$this->utils->get(HelperContextBuilder::RELATIONS_AS_IDS, $context)) {
+            $context = HelperContextBuilder::create()
+                ->withContext($context)
+                ->addExcludedFieldType('reverseObjectRelation')
+                ->toArray();
         }
-        return parent::getFields($data, context: $context);
+
+        return parent::getFields($data, $format, $context);
     }
 
     public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool

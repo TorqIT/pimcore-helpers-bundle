@@ -2,6 +2,8 @@
 
 A collection of helpful services, utilities, and extensions for Pimcore.
 
+See the [changelog](CHANGELOG.md) for breaking changes between versions.
+
 ## Installation
 
 1. Install the composer package:
@@ -32,6 +34,100 @@ benefits to this pattern:
 
 A full set of Symfony normalizers for Pimcore's unique object types including data objects, asset, field collections,
 object bricks, blocks, classification stores, etc.
+
+### OpenAPI model describers
+
+The normalizers also describe the shape of what they output, so an endpoint can document a data object without a
+hand-written model. This needs `NelmioApiDocBundle` to be registered in the project.
+
+Reference the class as a model:
+
+```php
+#[OA\Response(response: 200, content: new OA\JsonContent(ref: new Model(type: Product::class)))]
+```
+
+The schema is built by the same normalizer which serializes that class. Context which defines the shape of the
+output belongs in `addRequiredContext()`: it is applied on top of whatever the caller passes, used for both the
+output and its schema, and handed on to nested normalizers. Context set anywhere else, such as in an overridden
+`normalize()`, still shapes the output but is invisible to the schema.
+
+```php
+#[Autoconfigure(tags: [['name' => 'serializer.normalizer', 'priority' => -1]])]
+class ProductNormalizer extends DataObjectNormalizer
+{
+    protected function addRequiredContext(array $context): array
+    {
+        return HelperContextBuilder::create()
+            ->withContext($context)
+            ->excludeFields(['internalNotes'])
+            ->relationsAsIds()
+            ->toArray();
+    }
+
+    public function supportsNormalization(mixed $data, ?string $format = null, array $context = []): bool
+    {
+        return $data instanceof Product;
+    }
+
+    public function getSupportedTypes(?string $format): array
+    {
+        return [Product::class => true];
+    }
+}
+```
+
+The normalizer which supports the closest ancestor of a class describes it, so `ProductNormalizer` describes
+`Product` and anything extending it, and `DataObjectNormalizer` describes every other data object.
+
+> 🚨 **Runtime Gotcha**
+>
+> A subclass which doesn't override `supportsNormalization()` and `getSupportedTypes()` inherits them, and so claims
+> every data object. It then competes with `DataObjectNormalizer` for all of them, for both normalizing and describing.
+> Override both unless replacing the generic normalizer is the intent.
+
+What gets described:
+
+* Fields, from their class definition: scalars, dates, relations, object bricks, field collections and blocks.
+* Relations as IDs when the context sets `relationsAsIds()`, and otherwise as a reference to the related class.
+* Assets as a string when the context sets `assetsAsUrls()`, and otherwise as an object of their file details.
+* Assets, quantity values, ranges, videos, galleries and listings.
+* Classification stores, element properties and asset metadata are described as a generic object, because their
+  shape lives in the database.
+
+### Output which depends on the caller
+
+When the output is narrowed per request, such as by the current user's permissions, keep the widest shape in
+`addRequiredContext()` so the schema documents every field a caller could receive, and narrow the context in
+`toStandardObject()`. That context only selects the fields of this object: nested normalizers still get the context
+from `addRequiredContext()`.
+
+```php
+protected function toStandardObject(mixed $data, ?string $format = null, array $context = []): stdClass
+{
+    $context[HelperContextBuilder::EXCLUDED_FIELDS] = $this->getFieldsHiddenFromCurrentUser();
+
+    return parent::toStandardObject($data, $format, $context);
+}
+```
+
+To describe a value class of your own, implement `DescribingNormalizerInterface` on its normalizer, use
+`PimcoreModelSupportTrait`, and inject `PimcoreModelDescriber` for anything the normalizer doesn't describe itself:
+
+```php
+class PriceNormalizer implements DescribingNormalizerInterface
+{
+    use PimcoreModelSupportTrait;
+
+    public function __construct(protected PimcoreModelDescriber $describer) {}
+
+    public function describe(Model $model, Schema $schema): void
+    {
+        $this->describer->describeObject(['amount' => 'number', 'currency' => 'string'], $schema);
+    }
+
+    // normalize(), supportsNormalization() and getSupportedTypes() as usual
+}
+```
 
 ## Startup Commands
 
@@ -117,6 +213,20 @@ export const CustomQuickActionPlugin: IAbstractPlugin = {
 The Quick Actions modal is opened from a button in the left sidebar by default. `useQuickActionsModal()` returns
 `open` and `close` callbacks which work from any Studio component, so the modal can be opened from a different entry
 point.
+
+## Testing
+
+The bundle has no kernel of its own, so its tests run from a host Pimcore project which autoloads
+`Torq\PimcoreHelpersBundle\Tests\` from the bundle's `tests/` directory. Run them inside the host's PHP container,
+using the host's PHPUnit bootstraps:
+
+```shell
+# Unit tests
+vendor/bin/phpunit --bootstrap=tests/bootstrap.php --exclude-filter Functional <path-to-bundle>/tests
+
+# Tests which need a kernel
+KERNEL_CLASS='App\Kernel' vendor/bin/phpunit --bootstrap=tests/Functional/bootstrap.php <path-to-bundle>/tests/Functional
+```
 
 # License
 
