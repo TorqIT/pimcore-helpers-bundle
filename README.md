@@ -214,30 +214,50 @@ The Quick Actions modal is opened from a button in the left sidebar by default. 
 `open` and `close` callbacks which work from any Studio component, so the modal can be opened from a different entry
 point.
 
-## Studio API Helpers
+## Calling Your Own Endpoints From Studio
 
-Small helpers for calling your own Studio API endpoints from a Studio extension. Set the bundle up as a Module
-Federation remote as shown under [Defining custom actions](#defining-custom-actions), then import them:
+Use Studio's own API client, `api` from `@pimcore/studio-ui-bundle/api` (RTK Query), and add your endpoints to it:
 
-```typescript jsx
-import { getJson, sendJson, studioApiUrl, useRemoteData } from "@torq/pimcore-helpers-bundle";
+```typescript
+import { api } from "@pimcore/studio-ui-bundle/api";
 
-const { data, isLoading, error } = useRemoteData<Item[]>(studioApiUrl("/my-bundle/items"));
+const itemsApi = api.enhanceEndpoints({ addTagTypes: ["MyItems"] }).injectEndpoints({
+    endpoints: (builder) => ({
+        getItems: builder.query<Item[], void>({
+            query: () => "/pimcore-studio/api/my-bundle/items",
+            providesTags: ["MyItems"],
+        }),
+        createItem: builder.mutation<void, NewItem>({
+            query: (body) => ({ url: "/pimcore-studio/api/my-bundle/items", method: "POST", body }),
+            invalidatesTags: ["MyItems"],
+        }),
+    }),
+});
 
-await sendJson(studioApiUrl("/my-bundle/items"), { name: "New item" });
+export const { useGetItemsQuery, useCreateItemMutation } = itemsApi;
 ```
 
-| Helper | Does |
-| --- | --- |
-| `studioApiUrl(path)` | Prefixes a path with the Studio API base path |
-| `getJson(url, signal?)` | `GET`, returns the parsed JSON body |
-| `sendJson(url, body, signal?)` | `POST` with a JSON body, returns the parsed JSON response |
-| `sendFile(url, file, signal?)` | `POST` of one file as multipart form data under the `file` field |
-| `getBlob(url, signal?)` | `GET`, returns the body as a `Blob`, for example to pass to Studio's `downloadFile` |
-| `useRemoteData(url)` | Hook around `getJson`: refetches when the URL changes, skips the request for `undefined` |
+Requests made this way get what a plain `fetch` does not:
 
-Requests send the session cookie. A non-2xx response throws an `ApiRequestError` carrying the HTTP `status` and the
-`message` of the response body when it has one.
+- The configured API prefix: write URLs as `/pimcore-studio/api/...` and Studio's base query rewrites them.
+- Session handling: Studio logs the user out when a request returns 401.
+- Caching and refresh: `providesTags` and `invalidatesTags` reload data after a save, including against Studio's
+  own tags.
+
+### File downloads
+
+A `Blob` cannot be kept in the Redux store, so download files with `getBlob` from this bundle's SDK instead. Set the
+bundle up as a Module Federation remote as shown under [Defining custom actions](#defining-custom-actions).
+
+```typescript
+import { downloadFile } from "@pimcore/studio-ui-bundle/modules/app";
+import { getBlob, studioApiUrl } from "@torq/pimcore-helpers-bundle";
+
+downloadFile("items.xlsx", await getBlob(studioApiUrl("/my-bundle/items/export")));
+```
+
+`studioApiUrl` adds the API prefix that a plain `fetch` does not get. A non-2xx response throws an `ApiRequestError`
+carrying the HTTP `status` and the `message` of the response body when it has one.
 
 ## Testing
 
