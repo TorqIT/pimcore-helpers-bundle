@@ -214,6 +214,31 @@ The Quick Actions modal is opened from a button in the left sidebar by default. 
 `open` and `close` callbacks which work from any Studio component, so the modal can be opened from a different entry
 point.
 
+## Studio API Helpers
+
+Small helpers for calling your own Studio API endpoints from a Studio extension. Set the bundle up as a Module
+Federation remote as shown under [Defining custom actions](#defining-custom-actions), then import them:
+
+```typescript jsx
+import { getJson, sendJson, studioApiUrl, useRemoteData } from "@torq/pimcore-helpers-bundle";
+
+const { data, isLoading, error } = useRemoteData<Item[]>(studioApiUrl("/my-bundle/items"));
+
+await sendJson(studioApiUrl("/my-bundle/items"), { name: "New item" });
+```
+
+| Helper | Does |
+| --- | --- |
+| `studioApiUrl(path)` | Prefixes a path with the Studio API base path |
+| `getJson(url, signal?)` | `GET`, returns the parsed JSON body |
+| `sendJson(url, body, signal?)` | `POST` with a JSON body, returns the parsed JSON response |
+| `sendFile(url, file, signal?)` | `POST` of one file as multipart form data under the `file` field |
+| `getBlob(url, signal?)` | `GET`, returns the body as a `Blob`, for example to pass to Studio's `downloadFile` |
+| `useRemoteData(url)` | Hook around `getJson`: refetches when the URL changes, skips the request for `undefined` |
+
+Requests send the session cookie. A non-2xx response throws an `ApiRequestError` carrying the HTTP `status` and the
+`message` of the response body when it has one.
+
 ## Testing
 
 The bundle has no kernel of its own, so its tests run from a host Pimcore project which autoloads
