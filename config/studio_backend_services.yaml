@@ -7,6 +7,8 @@ services:
         tags:
             - { name: 'pimcore.studio_backend.data_adapter' }
     Torq\PimcoreHelpersBundle\Grid\Column\Definition\DataObject\ArrayFieldDefinition: ~
+    Torq\PimcoreHelpersBundle\Grid\Column\Definition\DataObject\CronDefinition: ~
     Torq\PimcoreHelpersBundle\Grid\Column\Definition\DataObject\HashedInputDefinition: ~
     Torq\PimcoreHelpersBundle\Grid\Column\Resolver\DataObject\ArrayFieldResolver: ~
+    Torq\PimcoreHelpersBundle\Grid\Column\Resolver\DataObject\CronResolver: ~
     Torq\PimcoreHelpersBundle\Grid\Column\Resolver\DataObject\HashedInputResolver: ~

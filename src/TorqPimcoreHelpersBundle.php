@@ -15,6 +15,7 @@ namespace Torq\PimcoreHelpersBundle {
     use Symfony\Component\DependencyInjection\ContainerBuilder;
     use Torq\PimcoreHelpersBundle\DependencyInjection\Compiler\ArrayFieldTypeRegistrationPass;
     use Torq\PimcoreHelpersBundle\DependencyInjection\Compiler\ClassificationstoreKeyGetterRegistrationPass;
+    use Torq\PimcoreHelpersBundle\DependencyInjection\Compiler\CronTypeRegistrationPass;
     use Torq\PimcoreHelpersBundle\DependencyInjection\Compiler\FreeSoloFieldTypeRegistrationPass;
     use Torq\PimcoreHelpersBundle\DependencyInjection\Compiler\HashedInputTypeRegistrationPass;
     use Torq\PimcoreHelpersBundle\Service\Common\BundleAssetResolverTrait;
@@ -32,6 +33,7 @@ namespace Torq\PimcoreHelpersBundle {
         {
             parent::build($container);
             $container->addCompilerPass(new ArrayFieldTypeRegistrationPass());
+            $container->addCompilerPass(new CronTypeRegistrationPass());
             $container->addCompilerPass(new FreeSoloFieldTypeRegistrationPass());
             $container->addCompilerPass(new HashedInputTypeRegistrationPass());
             $container->addCompilerPass(new ClassificationstoreKeyGetterRegistrationPass());
@@ -59,4 +61,4 @@ namespace Torq\PimcoreHelpersBundle {
             return [];
         }
     }
-}
+}

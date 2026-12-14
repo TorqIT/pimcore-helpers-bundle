@@ -1,4 +1,8 @@
 field-definition.hashed-input: Hashed Input
 field-definition.array-field: Array Field
+field-definition.cron: Cron
+cron.invalid: Not a valid cron expression
+cron.additional-regex: Additional regex
+cron.additional-regex-tooltip: Values must match this pattern as well as being a valid cron expression
 user-management.permissions.quick_actions: Quick Actions
 user-management.permissions.generic_data_index_tool: Generic Data Index Tool
